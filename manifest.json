@@ -1,0 +1,10 @@
+{
+  "name": "Мой репетитор",
+  "short_name": "Репетитор",
+  "description": "Твой личный ИИ-репетитор",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10111b",
+  "theme_color": "#10111b",
+  "icons": []
+}
