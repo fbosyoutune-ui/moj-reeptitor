@@ -1,38 +1,211 @@
 
 const express = require("express");
-const path = require("path");
+const session = require("express-session");
+const pgSession = require("connect-pg-simple")(session);
+const bcrypt = require("bcryptjs");
+const { Pool } = require("pg");
+const rateLimit = require("express-rate-limit");
 
 const app = express();
 
-app.use(express.json({ limit: "50kb" }));
-app.use(express.static(__dirname));
+if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) {
+  throw new Error("Не настроены DATABASE_URL или SESSION_SECRET");
+}
 
-app.get("/api/status", (req, res) => {
-  res.json({
-    status: "online",
-    ai: Boolean(process.env.GROQ_API_KEY)
-  });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.NODE_ENV === "production"
+    ? { rejectUnauthorized: false }
+    : undefined
 });
 
-app.post("/api/chat", async (req, res) => {
-  try {
-    const message = String(req.body.message || "").trim();
+app.use(express.json({ limit: "50kb" }));
 
-    if (!message) {
+app.use(session({
+  store: new pgSession({
+    pool,
+    createTableIfMissing: true
+  }),
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  }
+}));
+
+app.use(express.static(__dirname));
+
+async function setupDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      username VARCHAR(30) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS daily_usage (
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      usage_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      requests INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, usage_date)
+    )
+  `);
+}
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+function requireAuth(req, res, next) {
+  if (!req.session.userId) {
+    return res.status(401).json({
+      error: "Сначала войди в аккаунт."
+    });
+  }
+  next();
+}
+
+app.post("/api/register", loginLimiter, async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
       return res.status(400).json({
-        error: "Напиши вопрос."
+        error: "Логин: 3–30 символов, латинские буквы, цифры и _."
       });
     }
 
-    if (message.length > 4000) {
+    if (password.length < 8 || password.length > 72) {
       return res.status(400).json({
-        error: "Сообщение слишком длинное."
+        error: "Пароль должен содержать от 8 до 72 символов."
+      });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+
+    const result = await pool.query(
+      `INSERT INTO users (username, password_hash)
+       VALUES ($1, $2)
+       RETURNING id, username`,
+      [username, hash]
+    );
+
+    req.session.userId = result.rows[0].id;
+    req.session.username = result.rows[0].username;
+
+    res.json({
+      success: true,
+      username: result.rows[0].username
+    });
+
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        error: "Такой логин уже занят."
+      });
+    }
+
+    console.error("Registration error:", error);
+    res.status(500).json({ error: "Ошибка регистрации." });
+  }
+});
+
+app.post("/api/login", loginLimiter, async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+
+    const result = await pool.query(
+      "SELECT id, username, password_hash FROM users WHERE username = $1",
+      [username]
+    );
+
+    if (!result.rows.length ||
+        !(await bcrypt.compare(password, result.rows[0].password_hash))) {
+      return res.status(401).json({
+        error: "Неверный логин или пароль."
+      });
+    }
+
+    await new Promise((resolve, reject) => {
+      req.session.regenerate(err => err ? reject(err) : resolve());
+    });
+
+    req.session.userId = result.rows[0].id;
+    req.session.username = result.rows[0].username;
+
+    res.json({
+      success: true,
+      username: result.rows[0].username
+    });
+
+  } catch (error) {
+    console.error("Login error:", error);
+    res.status(500).json({ error: "Ошибка входа." });
+  }
+});
+
+app.get("/api/me", (req, res) => {
+  if (!req.session.userId) {
+    return res.json({ authenticated: false });
+  }
+
+  res.json({
+    authenticated: true,
+    username: req.session.username
+  });
+});
+
+app.post("/api/logout", requireAuth, (req, res) => {
+  req.session.destroy(err => {
+    if (err) {
+      return res.status(500).json({ error: "Не удалось выйти." });
+    }
+
+    res.clearCookie("connect.sid");
+    res.json({ success: true });
+  });
+});
+
+app.post("/api/chat", requireAuth, async (req, res) => {
+  try {
+    const message = String(req.body.message || "").trim();
+
+    if (!message || message.length > 4000) {
+      return res.status(400).json({
+        error: "Сообщение пустое или слишком длинное."
       });
     }
 
     if (!process.env.GROQ_API_KEY) {
       return res.status(503).json({
-        error: "Не настроен ключ Groq."
+        error: "Не настроен Groq API."
+      });
+    }
+
+    const usage = await pool.query(`
+      INSERT INTO daily_usage (user_id, usage_date, requests)
+      VALUES ($1, CURRENT_DATE, 1)
+      ON CONFLICT (user_id, usage_date)
+      DO UPDATE SET requests = daily_usage.requests + 1
+      WHERE daily_usage.requests < 20
+      RETURNING requests
+    `, [req.session.userId]);
+
+    if (!usage.rows.length) {
+      return res.status(429).json({
+        error: "Ты использовал 20 сообщений за сегодня. Попробуй завтра."
       });
     }
 
@@ -50,10 +223,7 @@ app.post("/api/chat", async (req, res) => {
           }))
       : [];
 
-    // Не дублируем последнее сообщение пользователя.
-    const messages = history.length
-      ? history.slice(0, -1)
-      : [];
+    const messages = history.length ? history.slice(0, -1) : [];
 
     messages.push({
       role: "user",
@@ -73,7 +243,7 @@ app.post("/api/chat", async (req, res) => {
           messages: [
             {
               role: "system",
-              content: "Ты Мой репетитор — дружелюбный школьный ИИ-помощник для ученика 6 класса. Объясняй простыми словами на русском языке. Разбивай длинные ответы на абзацы. Используй Markdown для заголовков, списков и выделения важных слов. Не перегружай ответ."
+              content: "Ты Мой репетитор — дружелюбный школьный ИИ-помощник для ученика 6 класса. Объясняй простыми словами на русском языке. Используй Markdown для заголовков и списков."
             },
             ...messages
           ],
@@ -87,12 +257,10 @@ app.post("/api/chat", async (req, res) => {
 
     if (!response.ok) {
       console.error("Groq error:", data);
-
-      return res.status(response.status === 429 ? 429 : 502).json({
-        error:
-          response.status === 429
-            ? "Превышен лимит запросов Groq. Попробуй позже."
-            : data.error?.message || "Ошибка Groq API."
+      return res.status(502).json({
+        error: response.status === 429
+          ? "Лимит Groq временно исчерпан."
+          : "Ошибка Groq API."
       });
     }
 
@@ -104,20 +272,26 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    res.json({ reply });
+    res.json({
+      reply,
+      remainingToday: 20 - usage.rows[0].requests
+    });
 
   } catch (error) {
-    console.error("Server error:", error);
-
-    res.status(500).json({
-      error: "Внутренняя ошибка сервера."
-    });
+    console.error("Chat error:", error);
+    res.status(500).json({ error: "Ошибка сервера." });
   }
 });
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log("Мой репетитор запущен!");
-});
-
+setupDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log("Мой репетитор запущен!");
+    });
+  })
+  .catch(error => {
+    console.error("Database startup error:", error);
+    process.exit(1);
+  });
