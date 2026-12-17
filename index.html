@@ -5,22 +5,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10111b">
+<link rel="manifest" href="/manifest.json">
 <title>Мой репетитор</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10111b;color:#f4f2ff;font-family:Arial,sans-serif;padding:20px}
+body{
+ margin:0;padding:20px;
+ background:#10111b;color:#f4f2ff;
+ font-family:Arial,sans-serif;
+}
 h1{color:#b99aff}
-.card{background:#222333;padding:18px;border-radius:16px;margin:12px 0}
-button{background:#302747;color:white;border:1px solid #554477;padding:13px;border-radius:12px;font-size:15px;margin:5px;cursor:pointer}
-input{background:#222333;color:white;border:1px solid #554477;padding:13px;border-radius:12px;width:100%;margin:8px 0}
+.card{
+ background:#222333;padding:18px;
+ border-radius:16px;margin:12px 0;
+}
+button{
+ background:#302747;color:white;
+ border:1px solid #554477;
+ padding:13px;border-radius:12px;
+ font-size:15px;margin:5px;
+ cursor:pointer;
+}
+input{
+ background:#222333;color:white;
+ border:1px solid #554477;
+ padding:13px;border-radius:12px;
+ width:100%;margin:8px 0;
+}
 .answer{display:block;width:100%;text-align:left}
 #reply{white-space:pre-wrap;line-height:1.5}
+.small{color:#aaa8c0;font-size:13px}
 </style>
 </head>
+
 <body>
 
 <h1>🎓 Мой репетитор</h1>
-<p>Твой помощник в учёбе</p>
+<p class="small">Твой личный помощник в учёбе</p>
 
 <div class="card">
 <h2>Привет! 👋</h2>
@@ -28,6 +50,7 @@ input{background:#222333;color:white;border:1px solid #554477;padding:13px;borde
 </div>
 
 <h2>📚 Предметы</h2>
+
 <div class="card">
 <button onclick="test('Русский язык')">Русский язык</button>
 <button onclick="test('Математика')">Математика</button>
@@ -44,7 +67,10 @@ input{background:#222333;color:white;border:1px solid #554477;padding:13px;borde
 
 <div class="card">
 <h2>🤖 ИИ-помощник</h2>
-<p>Задай вопрос своему репетитору.</p>
+<p class="small">Работает через Groq GPT-OSS 120B</p>
+
+<div id="chat"></div>
+
 <input id="message" placeholder="Напиши свой вопрос...">
 <button onclick="askAI()">Отправить</button>
 <p id="reply"></p>
@@ -55,22 +81,26 @@ const tests={
 "Русский язык":[
 ["Что такое морфемы?",["Части слова","Части речи","Предложения"],0],
 ["Какая буква гласная в слове СОК?",["С","О","К"],1],
-["Что такое орфограмма?",["Место применения правила","Часть речи","Предложение"],0]
+["Что такое орфограмма?",["Место применения правила","Часть речи","Предложение"],0],
+["Что является корнем слова?",["Главная общая часть","Окончание","Приставка"],0]
 ],
 "Математика":[
 ["Сколько будет 7 × 8?",["54","56","64"],1],
-["Половина числа 36?",["16","18","20"],1]
+["Половина числа 36?",["16","18","20"],1],
+["Сколько будет 120 : 8?",["12","15","18"],1]
 ],
 "География":[
 ["Как называется воздушная оболочка Земли?",["Гидросфера","Атмосфера","Литосфера"],1],
-["Какой газ преобладает в воздухе?",["Кислород","Азот","Водород"],1]
+["Какой газ преобладает в воздухе?",["Кислород","Азот","Водород"],1],
+["В каком слое происходят основные погодные явления?",["Стратосфера","Тропосфера","Мезосфера"],1]
 ],
 "История":[
-["Какая наука изучает прошлое?",["Биология","История","География"],1]
+["Какая наука изучает прошлое?",["Биология","История","География"],1],
+["Какой источник является письменным?",["Летопись","Топор","Горшок"],0]
 ]
 };
 
-let current=[],number=0,score=0;
+let current=[],number=0,score=0,answered=false;
 
 function test(subject){
  current=tests[subject];
@@ -81,11 +111,15 @@ function test(subject){
 }
 
 function showQuestion(){
+ answered=false;
  const q=current[number];
  document.getElementById("question").textContent=q[0];
- document.getElementById("result").textContent="";
+ document.getElementById("result").textContent=
+ "Вопрос "+(number+1)+" из "+current.length;
+
  const box=document.getElementById("answers");
  box.innerHTML="";
+
  q[1].forEach((answer,i)=>{
   const b=document.createElement("button");
   b.className="answer";
@@ -96,26 +130,38 @@ function showQuestion(){
 }
 
 function choose(i){
+ if(answered)return;
+ answered=true;
+
  const q=current[number];
+
  if(i===q[2]){
   score++;
   document.getElementById("result").textContent="Верно! Молодец!";
  }else{
-  document.getElementById("result").textContent="Неверно. Попробуй запомнить правильный ответ: "+q[1][q[2]];
+  document.getElementById("result").textContent=
+  "Неверно. Правильный ответ: "+q[1][q[2]];
  }
+
  document.getElementById("answers").innerHTML="";
+
  const b=document.createElement("button");
- b.textContent=number===current.length-1?"Результат":"Следующий вопрос";
+ b.textContent=number===current.length-1?
+ "Результат":"Следующий вопрос";
+
  b.onclick=()=>{
   number++;
   if(number<current.length){
    showQuestion();
   }else{
-   document.getElementById("question").textContent="Тест завершён! Результат: "+score+" из "+current.length;
-   document.getElementById("result").textContent="Отличная работа!";
+   document.getElementById("question").textContent=
+   "Тест завершён! Результат: "+score+" из "+current.length;
+   document.getElementById("result").textContent=
+   "Продолжай тренироваться!";
    document.getElementById("answers").innerHTML="";
   }
  };
+
  document.getElementById("answers").appendChild(b);
 }
 
@@ -123,21 +169,37 @@ async function askAI(){
  const input=document.getElementById("message");
  const reply=document.getElementById("reply");
  const message=input.value.trim();
+
  if(!message)return;
+
  reply.textContent="Думаю...";
+
  try{
   const response=await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({message})
   });
+
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Ошибка");
+
+  if(!response.ok){
+   throw new Error(data.error||"Ошибка сервера");
+  }
+
   reply.textContent=data.reply;
+  input.value="";
+
  }catch(error){
-  reply.textContent="Не удалось получить ответ: "+error.message;
+  reply.textContent="Ошибка: "+error.message;
  }
 }
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("/sw.js")
+ .catch(error=>console.log("SW:",error));
+}
 </script>
+
 </body>
 </html>
