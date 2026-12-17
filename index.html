@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10111b">
+<title>Мой репетитор</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10111b;color:#f4f2ff;font-family:Arial,sans-serif;padding:20px}
+h1{color:#b99aff}
+.card{background:#222333;padding:18px;border-radius:16px;margin:12px 0}
+button{background:#302747;color:white;border:1px solid #554477;padding:13px;border-radius:12px;font-size:15px;margin:5px;cursor:pointer}
+input{background:#222333;color:white;border:1px solid #554477;padding:13px;border-radius:12px;width:100%;margin:8px 0}
+.answer{display:block;width:100%;text-align:left}
+#reply{white-space:pre-wrap;line-height:1.5}
+</style>
+</head>
+<body>
+
+<h1>🎓 Мой репетитор</h1>
+<p>Твой помощник в учёбе</p>
+
+<div class="card">
+<h2>Привет! 👋</h2>
+<p>Выбирай предмет и начинай обучение.</p>
+</div>
+
+<h2>📚 Предметы</h2>
+<div class="card">
+<button onclick="test('Русский язык')">Русский язык</button>
+<button onclick="test('Математика')">Математика</button>
+<button onclick="test('География')">География</button>
+<button onclick="test('История')">История</button>
+</div>
+
+<div class="card">
+<h2 id="testTitle">Тесты</h2>
+<p id="question">Выбери предмет выше.</p>
+<div id="answers"></div>
+<p id="result"></p>
+</div>
+
+<div class="card">
+<h2>🤖 ИИ-помощник</h2>
+<p>Задай вопрос своему репетитору.</p>
+<input id="message" placeholder="Напиши свой вопрос...">
+<button onclick="askAI()">Отправить</button>
+<p id="reply"></p>
+</div>
+
+<script>
+const tests={
+"Русский язык":[
+["Что такое морфемы?",["Части слова","Части речи","Предложения"],0],
+["Какая буква гласная в слове СОК?",["С","О","К"],1],
+["Что такое орфограмма?",["Место применения правила","Часть речи","Предложение"],0]
+],
+"Математика":[
+["Сколько будет 7 × 8?",["54","56","64"],1],
+["Половина числа 36?",["16","18","20"],1]
+],
+"География":[
+["Как называется воздушная оболочка Земли?",["Гидросфера","Атмосфера","Литосфера"],1],
+["Какой газ преобладает в воздухе?",["Кислород","Азот","Водород"],1]
+],
+"История":[
+["Какая наука изучает прошлое?",["Биология","История","География"],1]
+]
+};
+
+let current=[],number=0,score=0;
+
+function test(subject){
+ current=tests[subject];
+ number=0;
+ score=0;
+ document.getElementById("testTitle").textContent=subject;
+ showQuestion();
+}
+
+function showQuestion(){
+ const q=current[number];
+ document.getElementById("question").textContent=q[0];
+ document.getElementById("result").textContent="";
+ const box=document.getElementById("answers");
+ box.innerHTML="";
+ q[1].forEach((answer,i)=>{
+  const b=document.createElement("button");
+  b.className="answer";
+  b.textContent=answer;
+  b.onclick=()=>choose(i);
+  box.appendChild(b);
+ });
+}
+
+function choose(i){
+ const q=current[number];
+ if(i===q[2]){
+  score++;
+  document.getElementById("result").textContent="Верно! Молодец!";
+ }else{
+  document.getElementById("result").textContent="Неверно. Попробуй запомнить правильный ответ: "+q[1][q[2]];
+ }
+ document.getElementById("answers").innerHTML="";
+ const b=document.createElement("button");
+ b.textContent=number===current.length-1?"Результат":"Следующий вопрос";
+ b.onclick=()=>{
+  number++;
+  if(number<current.length){
+   showQuestion();
+  }else{
+   document.getElementById("question").textContent="Тест завершён! Результат: "+score+" из "+current.length;
+   document.getElementById("result").textContent="Отличная работа!";
+   document.getElementById("answers").innerHTML="";
+  }
+ };
+ document.getElementById("answers").appendChild(b);
+}
+
+async function askAI(){
+ const input=document.getElementById("message");
+ const reply=document.getElementById("reply");
+ const message=input.value.trim();
+ if(!message)return;
+ reply.textContent="Думаю...";
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Ошибка");
+  reply.textContent=data.reply;
+ }catch(error){
+  reply.textContent="Не удалось получить ответ: "+error.message;
+ }
+}
+</script>
+</body>
+</html>
