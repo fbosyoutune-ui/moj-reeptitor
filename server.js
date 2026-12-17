@@ -8,6 +8,8 @@ const rateLimit = require("express-rate-limit");
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) {
   throw new Error("Не настроены DATABASE_URL или SESSION_SECRET");
 }
@@ -26,12 +28,13 @@ app.use(session({
     pool,
     createTableIfMissing: true
   }),
+  name: "moj-repetitor.sid",
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    secure: true,
+    secure: "auto",
     sameSite: "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000
   }
@@ -66,6 +69,15 @@ const loginLimiter = rateLimit({
   legacyHeaders: false
 });
 
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save(err => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
 function requireAuth(req, res, next) {
   if (!req.session.userId) {
     return res.status(401).json({
@@ -77,7 +89,8 @@ function requireAuth(req, res, next) {
 
 app.post("/api/register", loginLimiter, async (req, res) => {
   try {
-    const username = String(req.body.username || "").trim().toLowerCase();
+    const username = String(req.body.username || "")
+      .trim().toLowerCase();
     const password = String(req.body.password || "");
 
     if (!/^[a-z0-9_]{3,30}$/.test(username)) {
@@ -104,6 +117,8 @@ app.post("/api/register", loginLimiter, async (req, res) => {
     req.session.userId = result.rows[0].id;
     req.session.username = result.rows[0].username;
 
+    await saveSession(req);
+
     res.json({
       success: true,
       username: result.rows[0].username
@@ -123,7 +138,8 @@ app.post("/api/register", loginLimiter, async (req, res) => {
 
 app.post("/api/login", loginLimiter, async (req, res) => {
   try {
-    const username = String(req.body.username || "").trim().toLowerCase();
+    const username = String(req.body.username || "")
+      .trim().toLowerCase();
     const password = String(req.body.password || "");
 
     const result = await pool.query(
@@ -139,11 +155,16 @@ app.post("/api/login", loginLimiter, async (req, res) => {
     }
 
     await new Promise((resolve, reject) => {
-      req.session.regenerate(err => err ? reject(err) : resolve());
+      req.session.regenerate(err => {
+        if (err) reject(err);
+        else resolve();
+      });
     });
 
     req.session.userId = result.rows[0].id;
     req.session.username = result.rows[0].username;
+
+    await saveSession(req);
 
     res.json({
       success: true,
@@ -170,10 +191,12 @@ app.get("/api/me", (req, res) => {
 app.post("/api/logout", requireAuth, (req, res) => {
   req.session.destroy(err => {
     if (err) {
-      return res.status(500).json({ error: "Не удалось выйти." });
+      return res.status(500).json({
+        error: "Не удалось выйти."
+      });
     }
 
-    res.clearCookie("connect.sid");
+    res.clearCookie("moj-repetitor.sid");
     res.json({ success: true });
   });
 });
