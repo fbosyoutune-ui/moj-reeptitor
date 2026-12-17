@@ -10,21 +10,39 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#faf9f6;color:#282722;height:100dvh;overflow:hidden}
+body{margin:0;font-family:Arial,sans-serif;background:#faf9f6;color:#282722;height:100dvh}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* Авторизация */
+#auth{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:390px}
+.auth-logo{text-align:center;font-size:25px;font-weight:bold;margin-bottom:45px}
+.auth-card h1{text-align:center;font-size:27px;font-weight:500;margin-bottom:10px}
+.auth-sub{text-align:center;color:#89867e;font-size:14px;margin-bottom:30px}
+.auth-card input{width:100%;padding:15px;margin-bottom:12px;border:1px solid #e3e0d8;border-radius:12px;background:white;font-size:15px;outline:none}
+.auth-card input:focus{border-color:#c66b4b}
+.auth-main{width:100%;padding:15px;border:0;border-radius:12px;background:#c66b4b;color:white;font-size:15px}
+.auth-switch{text-align:center;color:#777;margin-top:22px;font-size:14px}
+.auth-switch button{border:0;background:none;color:#b85f40;font-weight:bold}
+.auth-error{color:#bd4938;font-size:13px;text-align:center;margin:12px 0;min-height:18px}
+
+/* Приложение */
 .app{display:flex;height:100dvh}
 .sidebar{width:260px;background:#f0eee8;padding:22px 15px;display:flex;flex-direction:column;flex-shrink:0}
-.logo{font-size:21px;font-weight:700;margin:5px 8px 35px}
 .sidebar-header{display:flex;justify-content:space-between;align-items:center}
-.close-menu{display:none;border:0;background:transparent;font-size:27px;cursor:pointer;color:#555}
-.new-chat{border:0;background:#e6e3db;padding:13px;border-radius:12px;text-align:left;font-size:14px;cursor:pointer;color:#292821}
+.logo{font-size:21px;font-weight:700;margin:5px 8px 35px}
+.close-menu{display:none;border:0;background:transparent;font-size:27px}
+.new-chat{border:0;background:#e6e3db;padding:13px;border-radius:12px;text-align:left;font-size:14px;color:#292821}
 .menu-title{font-size:12px;color:#89877e;margin:30px 9px 12px}
-.nav button{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;border-radius:9px;color:#55534c;font-size:14px;cursor:pointer}
+.nav button{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;border-radius:9px;color:#55534c;font-size:14px}
 .nav button:hover,.new-chat:hover{background:#e5e2da}
 .sidebar-bottom{margin-top:auto;color:#77756d;font-size:12px;padding:10px}
+.logout{border:0;background:transparent;text-align:left;padding:12px 10px;color:#a34f39}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .topbar{height:65px;display:flex;align-items:center;padding:0 25px;border-bottom:1px solid #eeece6;gap:12px}
 .topbar-title{font-size:15px;font-weight:600}
-.mobile-menu{display:none;border:0;background:none;font-size:22px;cursor:pointer}
+.mobile-menu{display:none;border:0;background:none;font-size:22px}
 .content{flex:1;overflow-y:auto;padding:35px 20px}
 .welcome{max-width:720px;margin:12vh auto 35px}
 .welcome h1{font-size:34px;font-weight:500;letter-spacing:-1px;margin-bottom:12px}
@@ -32,17 +50,16 @@ body{margin:0;font-family:Arial,sans-serif;background:#faf9f6;color:#282722;heig
 .chat{max-width:720px;margin:auto}
 .message{margin:24px 0;line-height:1.7;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .user-message{margin-left:auto;background:#efeee9;padding:14px 18px;border-radius:18px;max-width:85%;width:fit-content}
-.ai-message{padding:5px 0;max-width:100%}
+.ai-message{padding:5px 0}
 .composer-wrap{padding:15px 20px 25px}
-.composer{max-width:720px;margin:auto;background:#fff;border:1px solid #e6e3dc;border-radius:18px;padding:13px;box-shadow:0 3px 15px #00000008}
+.composer{max-width:720px;margin:auto;background:#fff;border:1px solid #e6e3dc;border-radius:18px;padding:13px}
 textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65px;background:transparent;color:#282722;padding:8px}
 .composer-bottom{display:flex;justify-content:space-between;align-items:center}
 .hint{font-size:12px;color:#99958c}
-.send{background:#c66b4b;color:white;border:0;border-radius:11px;width:40px;height:38px;font-size:20px;cursor:pointer}
+.send{background:#c66b4b;color:white;border:0;border-radius:11px;width:40px;height:38px;font-size:20px}
 .send:disabled{opacity:.5}
 .suggestions{display:flex;gap:9px;flex-wrap:wrap;margin-top:27px}
-.suggestions button{background:transparent;border:1px solid #e6e2d9;padding:11px 14px;border-radius:13px;color:#625f56;font-size:13px;cursor:pointer}
-.suggestions button:hover{background:#f0eee8}
+.suggestions button{background:transparent;border:1px solid #e6e2d9;padding:11px 14px;border-radius:13px;color:#625f56;font-size:13px}
 
 @media(max-width:650px){
 .sidebar{display:none;position:fixed;z-index:5;height:100dvh;left:0;top:0;box-shadow:5px 0 25px #0002}
@@ -59,7 +76,31 @@ textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65
 </head>
 
 <body>
-<div class="app">
+
+<!-- Авторизация -->
+<section id="auth">
+<div class="auth-card">
+<div class="auth-logo">✳ Мой репетитор</div>
+
+<h1 id="authTitle">С возвращением</h1>
+<p class="auth-sub" id="authSubtitle">Войди, чтобы продолжить обучение</p>
+
+<form id="authForm">
+<input id="username" placeholder="Логин" minlength="3" maxlength="30" required autocomplete="username">
+<input id="password" type="password" placeholder="Пароль" minlength="8" maxlength="72" required autocomplete="current-password">
+<div class="auth-error" id="authError"></div>
+<button class="auth-main" id="authSubmit" type="submit">Войти</button>
+</form>
+
+<div class="auth-switch">
+<span id="switchText">Нет аккаунта?</span>
+<button id="switchButton" type="button" onclick="switchAuth()">Зарегистрироваться</button>
+</div>
+</div>
+</section>
+
+<!-- Основное приложение -->
+<div class="app hidden" id="app">
 
 <aside class="sidebar" id="sidebar">
 <div class="sidebar-header">
@@ -82,7 +123,11 @@ textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65
 <button onclick="quick('Составь мне небольшой тест по русскому языку')">✓ Тесты</button>
 </div>
 
-<div class="sidebar-bottom">Твой личный помощник в учёбе</div>
+<div class="sidebar-bottom">
+<div id="profileName">Аккаунт</div>
+<button class="logout" onclick="logout()">↪ Выйти</button>
+Твой личный помощник в учёбе
+</div>
 </aside>
 
 <main class="main">
@@ -119,12 +164,93 @@ textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65
 </div>
 
 <script>
+const auth=document.getElementById("auth");
+const app=document.getElementById("app");
+const authForm=document.getElementById("authForm");
+const authError=document.getElementById("authError");
 const input=document.getElementById("message");
 const chat=document.getElementById("chat");
 const welcome=document.getElementById("welcome");
 const content=document.getElementById("content");
 
+let registering=false;
 let history=[];
+
+function switchAuth(){
+registering=!registering;
+document.getElementById("authTitle").textContent=registering?"Создать аккаунт":"С возвращением";
+document.getElementById("authSubtitle").textContent=registering?"Зарегистрируйся, чтобы начать обучение":"Войди, чтобы продолжить обучение";
+document.getElementById("authSubmit").textContent=registering?"Зарегистрироваться":"Войти";
+document.getElementById("switchText").textContent=registering?"Уже есть аккаунт?":"Нет аккаунта?";
+document.getElementById("switchButton").textContent=registering?"Войти":"Зарегистрироваться";
+document.getElementById("password").value="";
+document.getElementById("password").autocomplete=registering?"new-password":"current-password";
+authError.textContent="";
+}
+
+function showApp(username){
+auth.classList.add("hidden");
+app.classList.remove("hidden");
+document.getElementById("profileName").textContent="@" + username;
+}
+
+async function checkLogin(){
+try{
+const response=await fetch("/api/me");
+const data=await response.json();
+if(data.authenticated){
+showApp(data.username);
+}
+}catch(error){
+authError.textContent="Не удалось подключиться к серверу.";
+}
+}
+
+authForm.addEventListener("submit",async e=>{
+e.preventDefault();
+authError.textContent="";
+
+const username=document.getElementById("username").value.trim();
+const password=document.getElementById("password").value;
+
+const endpoint=registering?"/api/register":"/api/login";
+const button=document.getElementById("authSubmit");
+button.disabled=true;
+button.textContent="Подождите...";
+
+try{
+const response=await fetch(endpoint,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username,password})
+});
+const data=await response.json();
+
+if(!response.ok)throw new Error(data.error||"Ошибка авторизации");
+
+showApp(data.username);
+authForm.reset();
+
+}catch(error){
+authError.textContent=error.message;
+}finally{
+button.disabled=false;
+button.textContent=registering?"Зарегистрироваться":"Войти";
+}
+});
+
+async function logout(){
+try{
+await fetch("/api/logout",{method:"POST"});
+history=[];
+chat.innerHTML="";
+app.classList.add("hidden");
+auth.classList.remove("hidden");
+authForm.reset();
+}catch(error){
+alert("Не удалось выйти. Попробуй ещё раз.");
+}
+}
 
 function toggleMenu(){
 document.getElementById("sidebar").classList.toggle("open");
@@ -179,6 +305,12 @@ history:history.slice(-12)
 
 const data=await response.json();
 
+if(response.status===401){
+app.classList.add("hidden");
+auth.classList.remove("hidden");
+throw new Error("Сессия завершена. Войди снова.");
+}
+
 if(!response.ok)throw new Error(data.error||"Ошибка сервера");
 
 const reply=data.reply||"Не удалось получить ответ.";
@@ -205,6 +337,8 @@ input.addEventListener("input",()=>{
 input.style.height="65px";
 input.style.height=Math.min(input.scrollHeight,160)+"px";
 });
+
+checkLogin();
 
 if("serviceWorker"in navigator){
 navigator.serviceWorker.register("/sw.js");
