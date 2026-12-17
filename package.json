@@ -1,6 +1,7 @@
+
 {
   "name": "moj-repetitor",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "main": "server.js",
   "scripts": {
@@ -10,6 +11,11 @@
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "bcryptjs": "^2.4.3",
+    "express-session": "^1.18.1",
+    "connect-pg-simple": "^10.0.0",
+    "express-rate-limit": "^7.5.0"
   }
 }
