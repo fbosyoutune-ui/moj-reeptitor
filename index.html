@@ -3,203 +3,176 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10111b">
-<link rel="manifest" href="/manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f4ef">
 <title>Мой репетитор</title>
-
+<link rel="manifest" href="/manifest.json">
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;padding:20px;
- background:#10111b;color:#f4f2ff;
- font-family:Arial,sans-serif;
+body{margin:0;font-family:Arial,sans-serif;background:#faf9f6;color:#282722;height:100dvh;overflow:hidden}
+.app{display:flex;height:100dvh}
+.sidebar{width:260px;background:#f0eee8;padding:22px 15px;display:flex;flex-direction:column;flex-shrink:0}
+.logo{font-size:21px;font-weight:700;margin:5px 8px 35px}
+.new-chat{border:0;background:#e6e3db;padding:13px;border-radius:12px;text-align:left;font-size:14px;cursor:pointer;color:#292821}
+.menu-title{font-size:12px;color:#89877e;margin:30px 9px 12px}
+.nav button{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;border-radius:9px;color:#55534c;font-size:14px;cursor:pointer}
+.nav button:hover,.new-chat:hover{background:#e5e2da}
+.sidebar-bottom{margin-top:auto;color:#77756d;font-size:12px;padding:10px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:65px;display:flex;align-items:center;padding:0 25px;border-bottom:1px solid #eeece6;gap:12px}
+.topbar-title{font-size:15px;font-weight:600}
+.mobile-menu{display:none;border:0;background:none;font-size:22px}
+.content{flex:1;overflow-y:auto;padding:35px 20px}
+.welcome{max-width:720px;margin:12vh auto 35px}
+.welcome h1{font-size:34px;font-weight:500;letter-spacing:-1px;margin-bottom:12px}
+.welcome p{color:#858178;font-size:16px}
+.chat{max-width:720px;margin:auto}
+.message{margin:24px 0;line-height:1.7;font-size:15px;white-space:pre-wrap}
+.user-message{margin-left:auto;background:#efeee9;padding:14px 18px;border-radius:18px;max-width:85%;width:fit-content}
+.ai-message{padding:5px 0;max-width:100%}
+.composer-wrap{padding:15px 20px 25px}
+.composer{max-width:720px;margin:auto;background:#fff;border:1px solid #e6e3dc;border-radius:18px;padding:13px;box-shadow:0 3px 15px #00000008}
+textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65px;background:transparent;color:#282722;padding:8px}
+.composer-bottom{display:flex;justify-content:space-between;align-items:center}
+.hint{font-size:12px;color:#99958c}
+.send{background:#c66b4b;color:white;border:0;border-radius:11px;width:40px;height:38px;font-size:20px;cursor:pointer}
+.send:disabled{opacity:.5}
+.suggestions{display:flex;gap:9px;flex-wrap:wrap;margin-top:27px}
+.suggestions button{background:transparent;border:1px solid #e6e2d9;padding:11px 14px;border-radius:13px;color:#625f56;font-size:13px;cursor:pointer}
+.suggestions button:hover{background:#f0eee8}
+@media(max-width:650px){
+.sidebar{display:none;position:absolute;z-index:5;height:100%;box-shadow:5px 0 25px #0002}
+.sidebar.open{display:flex}
+.mobile-menu{display:block}
+.content{padding:20px 17px}
+.welcome{margin:12vh auto 30px}
+.welcome h1{font-size:29px}
+.composer-wrap{padding:10px 12px 17px}
+.topbar{padding:0 15px}
 }
-h1{color:#b99aff}
-.card{
- background:#222333;padding:18px;
- border-radius:16px;margin:12px 0;
-}
-button{
- background:#302747;color:white;
- border:1px solid #554477;
- padding:13px;border-radius:12px;
- font-size:15px;margin:5px;
- cursor:pointer;
-}
-input{
- background:#222333;color:white;
- border:1px solid #554477;
- padding:13px;border-radius:12px;
- width:100%;margin:8px 0;
-}
-.answer{display:block;width:100%;text-align:left}
-#reply{white-space:pre-wrap;line-height:1.5}
-.small{color:#aaa8c0;font-size:13px}
 </style>
 </head>
-
 <body>
-
-<h1>🎓 Мой репетитор</h1>
-<p class="small">Твой личный помощник в учёбе</p>
-
-<div class="card">
-<h2>Привет! 👋</h2>
-<p>Выбирай предмет и начинай обучение.</p>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="logo">✳ Мой репетитор</div>
+<button class="new-chat" onclick="newChat()">＋ Новый чат</button>
+<div class="menu-title">ОБУЧЕНИЕ</div>
+<div class="nav">
+<button onclick="quick('Помоги мне изучать русский язык за 6 класс')">📖 Русский язык</button>
+<button onclick="quick('Помоги мне изучать математику за 6 класс')">∑ Математика</button>
+<button onclick="quick('Помоги мне изучать географию за 6 класс')">🌍 География</button>
+<button onclick="quick('Помоги мне изучать историю за 6 класс')">🏛 История</button>
 </div>
-
-<h2>📚 Предметы</h2>
-
-<div class="card">
-<button onclick="test('Русский язык')">Русский язык</button>
-<button onclick="test('Математика')">Математика</button>
-<button onclick="test('География')">География</button>
-<button onclick="test('История')">История</button>
+<div class="menu-title">ПРОГРЕСС</div>
+<div class="nav">
+<button onclick="quick('Составь мне небольшой тест по русскому языку')">✓ Тесты</button>
 </div>
+<div class="sidebar-bottom">Твой личный помощник в учёбе</div>
+</aside>
 
-<div class="card">
-<h2 id="testTitle">Тесты</h2>
-<p id="question">Выбери предмет выше.</p>
-<div id="answers"></div>
-<p id="result"></p>
+<main class="main">
+<header class="topbar">
+<button class="mobile-menu" onclick="toggleMenu()">☰</button>
+<div class="topbar-title">Мой репетитор <span style="color:#aaa">⌄</span></div>
+</header>
+
+<section class="content" id="content">
+<div class="welcome" id="welcome">
+<h1>Привет! С чего начнём?</h1>
+<p>Я помогу разобраться в школьных предметах, объясню сложные темы и подготовлю к урокам.</p>
+<div class="suggestions">
+<button onclick="quick('Объясни мне, что такое морфемы')">Объясни тему</button>
+<button onclick="quick('Проведи тест по русскому языку за 6 класс')">Проверить знания</button>
+<button onclick="quick('Помоги решить задачу по математике')">Решить задачу</button>
 </div>
-
-<div class="card">
-<h2>🤖 ИИ-помощник</h2>
-<p class="small">Работает через Groq GPT-OSS 120B</p>
-
-<div id="chat"></div>
-
-<input id="message" placeholder="Напиши свой вопрос...">
-<button onclick="askAI()">Отправить</button>
-<p id="reply"></p>
 </div>
+<div class="chat" id="chat"></div>
+</section>
 
+<div class="composer-wrap">
+<div class="composer">
+<textarea id="message" placeholder="Напиши свой вопрос..." rows="2"></textarea>
+<div class="composer-bottom">
+<span class="hint">Мой репетитор · ИИ-помощник</span>
+<button class="send" id="send" onclick="sendMessage()">↑</button>
+</div>
+</div>
+</div>
+</main>
+</div>
 <script>
-const tests={
-"Русский язык":[
-["Что такое морфемы?",["Части слова","Части речи","Предложения"],0],
-["Какая буква гласная в слове СОК?",["С","О","К"],1],
-["Что такое орфограмма?",["Место применения правила","Часть речи","Предложение"],0],
-["Что является корнем слова?",["Главная общая часть","Окончание","Приставка"],0]
-],
-"Математика":[
-["Сколько будет 7 × 8?",["54","56","64"],1],
-["Половина числа 36?",["16","18","20"],1],
-["Сколько будет 120 : 8?",["12","15","18"],1]
-],
-"География":[
-["Как называется воздушная оболочка Земли?",["Гидросфера","Атмосфера","Литосфера"],1],
-["Какой газ преобладает в воздухе?",["Кислород","Азот","Водород"],1],
-["В каком слое происходят основные погодные явления?",["Стратосфера","Тропосфера","Мезосфера"],1]
-],
-"История":[
-["Какая наука изучает прошлое?",["Биология","История","География"],1],
-["Какой источник является письменным?",["Летопись","Топор","Горшок"],0]
-]
-};
+const input=document.getElementById("message");
+const chat=document.getElementById("chat");
+const welcome=document.getElementById("welcome");
+const content=document.getElementById("content");
+let history=[];
 
-let current=[],number=0,score=0,answered=false;
-
-function test(subject){
- current=tests[subject];
- number=0;
- score=0;
- document.getElementById("testTitle").textContent=subject;
- showQuestion();
+function toggleMenu(){
+document.getElementById("sidebar").classList.toggle("open");
 }
-
-function showQuestion(){
- answered=false;
- const q=current[number];
- document.getElementById("question").textContent=q[0];
- document.getElementById("result").textContent=
- "Вопрос "+(number+1)+" из "+current.length;
-
- const box=document.getElementById("answers");
- box.innerHTML="";
-
- q[1].forEach((answer,i)=>{
-  const b=document.createElement("button");
-  b.className="answer";
-  b.textContent=answer;
-  b.onclick=()=>choose(i);
-  box.appendChild(b);
- });
+function newChat(){
+history=[];
+chat.innerHTML="";
+welcome.style.display="block";
+input.value="";
+document.getElementById("sidebar").classList.remove("open");
 }
-
-function choose(i){
- if(answered)return;
- answered=true;
-
- const q=current[number];
-
- if(i===q[2]){
-  score++;
-  document.getElementById("result").textContent="Верно! Молодец!";
- }else{
-  document.getElementById("result").textContent=
-  "Неверно. Правильный ответ: "+q[1][q[2]];
- }
-
- document.getElementById("answers").innerHTML="";
-
- const b=document.createElement("button");
- b.textContent=number===current.length-1?
- "Результат":"Следующий вопрос";
-
- b.onclick=()=>{
-  number++;
-  if(number<current.length){
-   showQuestion();
-  }else{
-   document.getElementById("question").textContent=
-   "Тест завершён! Результат: "+score+" из "+current.length;
-   document.getElementById("result").textContent=
-   "Продолжай тренироваться!";
-   document.getElementById("answers").innerHTML="";
-  }
- };
-
- document.getElementById("answers").appendChild(b);
+function quick(text){
+input.value=text;
+sendMessage();
 }
-
-async function askAI(){
- const input=document.getElementById("message");
- const reply=document.getElementById("reply");
- const message=input.value.trim();
-
- if(!message)return;
-
- reply.textContent="Думаю...";
-
- try{
-  const response=await fetch("/api/chat",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message})
-  });
-
-  const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||"Ошибка сервера");
-  }
-
-  reply.textContent=data.reply;
-  input.value="";
-
- }catch(error){
-  reply.textContent="Ошибка: "+error.message;
- }
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="message "+(type==="user"?"user-message":"ai-message");
+div.textContent=text;
+chat.appendChild(div);
+content.scrollTop=content.scrollHeight;
+return div;
 }
-
-if("serviceWorker" in navigator){
- navigator.serviceWorker.register("/sw.js")
- .catch(error=>console.log("SW:",error));
+async function sendMessage(){
+const text=input.value.trim();
+if(!text)return;
+welcome.style.display="none";
+input.value="";
+input.style.height="65px";
+addMessage(text,"user");
+history.push({role:"user",content:text});
+const loading=addMessage("Думаю...","ai");
+document.getElementById("send").disabled=true;
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:text,history:history.slice(-12)})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"Ошибка сервера");
+const reply=data.reply||"Не удалось получить ответ.";
+loading.textContent=reply;
+history.push({role:"assistant",content:reply});
+}catch(error){
+loading.textContent="Не удалось получить ответ: "+error.message;
+history.pop();
+}finally{
+document.getElementById("send").disabled=false;
+content.scrollTop=content.scrollHeight;
+}
+}
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+sendMessage();
+}
+});
+input.addEventListener("input",()=>{
+input.style.height="65px";
+input.style.height=Math.min(input.scrollHeight,160)+"px";
+});
+if("serviceWorker"in navigator){
+navigator.serviceWorker.register("/sw.js");
 }
 </script>
-
 </body>
 </html>
+
