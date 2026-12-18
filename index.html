@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -7,14 +6,11 @@
 <meta name="theme-color" content="#f5f4ef">
 <title>Мой репетитор</title>
 <link rel="manifest" href="/manifest.json">
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#faf9f6;color:#282722;height:100dvh}
-button{cursor:pointer}
+button{cursor:pointer;font:inherit}
 .hidden{display:none!important}
-
-/* Авторизация */
 #auth{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
 .auth-card{width:100%;max-width:390px}
 .auth-logo{text-align:center;font-size:25px;font-weight:bold;margin-bottom:45px}
@@ -26,21 +22,26 @@ button{cursor:pointer}
 .auth-switch{text-align:center;color:#777;margin-top:22px;font-size:14px}
 .auth-switch button{border:0;background:none;color:#b85f40;font-weight:bold}
 .auth-error{color:#bd4938;font-size:13px;text-align:center;margin:12px 0;min-height:18px}
-
-/* Приложение */
 .app{display:flex;height:100dvh}
-.sidebar{width:260px;background:#f0eee8;padding:22px 15px;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar{width:280px;background:#f0eee8;padding:18px 13px;display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
 .sidebar-header{display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:21px;font-weight:700;margin:5px 8px 35px}
+.logo{font-size:20px;font-weight:700;margin:5px 8px 25px}
 .close-menu{display:none;border:0;background:transparent;font-size:27px}
-.new-chat{border:0;background:#e6e3db;padding:13px;border-radius:12px;text-align:left;font-size:14px;color:#292821}
-.menu-title{font-size:12px;color:#89877e;margin:30px 9px 12px}
-.nav button{display:block;width:100%;padding:12px 10px;border:0;background:transparent;text-align:left;border-radius:9px;color:#55534c;font-size:14px}
-.nav button:hover,.new-chat:hover{background:#e5e2da}
+.new-chat{width:100%;border:0;background:#e6e3db;padding:13px;border-radius:12px;text-align:left;font-size:14px;color:#292821}
+.menu-title{font-size:11px;color:#89877e;margin:24px 9px 10px}
+.nav button{display:block;width:100%;padding:11px 10px;border:0;background:transparent;text-align:left;border-radius:9px;color:#55534c;font-size:14px}
+.nav button:hover,.new-chat:hover,.chat-row:hover{background:#e5e2da}
+.history-list{overflow-y:auto;min-height:60px}
+.chat-row{display:flex;align-items:center;gap:5px;border-radius:9px;padding:3px;margin:2px 0}
+.chat-open{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:9px 7px;color:#514f48;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-row.active{background:#e5e2da}
+.chat-actions{display:flex}
+.chat-actions button{border:0;background:transparent;color:#777;padding:6px 5px;border-radius:6px}
+.chat-actions button:hover{background:#d9d6ce}
 .sidebar-bottom{margin-top:auto;color:#77756d;font-size:12px;padding:10px}
-.logout{border:0;background:transparent;text-align:left;padding:12px 10px;color:#a34f39}
+.logout{border:0;background:transparent;text-align:left;padding:12px 0;color:#a34f39}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
-.topbar{height:65px;display:flex;align-items:center;padding:0 25px;border-bottom:1px solid #eeece6;gap:12px}
+.topbar{height:65px;display:flex;align-items:center;padding:0 25px;border-bottom:1px solid #eeece6;gap:12px;flex-shrink:0}
 .topbar-title{font-size:15px;font-weight:600}
 .mobile-menu{display:none;border:0;background:none;font-size:22px}
 .content{flex:1;overflow-y:auto;padding:35px 20px}
@@ -51,7 +52,7 @@ button{cursor:pointer}
 .message{margin:24px 0;line-height:1.7;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .user-message{margin-left:auto;background:#efeee9;padding:14px 18px;border-radius:18px;max-width:85%;width:fit-content}
 .ai-message{padding:5px 0}
-.composer-wrap{padding:15px 20px 25px}
+.composer-wrap{padding:15px 20px 25px;flex-shrink:0}
 .composer{max-width:720px;margin:auto;background:#fff;border:1px solid #e6e3dc;border-radius:18px;padding:13px}
 textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65px;background:transparent;color:#282722;padding:8px}
 .composer-bottom{display:flex;justify-content:space-between;align-items:center}
@@ -60,107 +61,90 @@ textarea{width:100%;border:0;outline:0;resize:none;font:15px Arial;min-height:65
 .send:disabled{opacity:.5}
 .suggestions{display:flex;gap:9px;flex-wrap:wrap;margin-top:27px}
 .suggestions button{background:transparent;border:1px solid #e6e2d9;padding:11px 14px;border-radius:13px;color:#625f56;font-size:13px}
-
+.empty-history{font-size:12px;color:#99958c;padding:5px 10px}
 @media(max-width:650px){
-.sidebar{display:none;position:fixed;z-index:5;height:100dvh;left:0;top:0;box-shadow:5px 0 25px #0002}
-.sidebar.open{display:flex}
-.close-menu{display:block}
-.mobile-menu{display:block}
-.content{padding:20px 17px}
-.welcome{margin:12vh auto 30px}
-.welcome h1{font-size:29px}
-.composer-wrap{padding:10px 12px 17px}
-.topbar{padding:0 15px}
+ .sidebar{display:none;position:fixed;z-index:5;height:100dvh;left:0;top:0;box-shadow:5px 0 25px #0002}
+ .sidebar.open{display:flex}
+ .close-menu{display:block}
+ .mobile-menu{display:block}
+ .content{padding:20px 17px}
+ .welcome{margin:12vh auto 30px}
+ .welcome h1{font-size:29px}
+ .composer-wrap{padding:10px 12px 17px}
+ .topbar{padding:0 15px}
 }
 </style>
 </head>
-
 <body>
-
-<!-- Авторизация -->
 <section id="auth">
-<div class="auth-card">
-<div class="auth-logo">✳ Мой репетитор</div>
-
-<h1 id="authTitle">С возвращением</h1>
-<p class="auth-sub" id="authSubtitle">Войди, чтобы продолжить обучение</p>
-
-<form id="authForm">
-<input id="username" placeholder="Логин" minlength="3" maxlength="30" required autocomplete="username">
-<input id="password" type="password" placeholder="Пароль" minlength="8" maxlength="72" required autocomplete="current-password">
-<div class="auth-error" id="authError"></div>
-<button class="auth-main" id="authSubmit" type="submit">Войти</button>
-</form>
-
-<div class="auth-switch">
-<span id="switchText">Нет аккаунта?</span>
-<button id="switchButton" type="button" onclick="switchAuth()">Зарегистрироваться</button>
-</div>
-</div>
+ <div class="auth-card">
+  <div class="auth-logo">✳ Мой репетитор</div>
+  <h1 id="authTitle">С возвращением</h1>
+  <p class="auth-sub" id="authSubtitle">Войди, чтобы продолжить обучение</p>
+  <form id="authForm">
+   <input id="username" placeholder="Логин" minlength="3" maxlength="30" required autocomplete="username">
+   <input id="password" type="password" placeholder="Пароль" minlength="8" maxlength="72" required autocomplete="current-password">
+   <div class="auth-error" id="authError"></div>
+   <button class="auth-main" id="authSubmit" type="submit">Войти</button>
+  </form>
+  <div class="auth-switch">
+   <span id="switchText">Нет аккаунта?</span>
+   <button id="switchButton" type="button" onclick="switchAuth()">Зарегистрироваться</button>
+  </div>
+ </div>
 </section>
 
-<!-- Основное приложение -->
 <div class="app hidden" id="app">
+ <aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+   <div class="logo">✳ Мой репетитор</div>
+   <button class="close-menu" onclick="toggleMenu()">×</button>
+  </div>
+  <button class="new-chat" onclick="newChat()">＋ Новый чат</button>
+  <div class="menu-title">ИСТОРИЯ ЧАТОВ</div>
+  <div class="history-list" id="historyList"><div class="empty-history">Загрузка...</div></div>
+  <div class="menu-title">ОБУЧЕНИЕ</div>
+  <div class="nav">
+   <button onclick="quick('Помоги мне изучать русский язык за 6 класс')">📖 Русский язык</button>
+   <button onclick="quick('Помоги мне изучать математику за 6 класс')">∑ Математика</button>
+   <button onclick="quick('Помоги мне изучать географию за 6 класс')">🌍 География</button>
+   <button onclick="quick('Помоги мне изучать историю за 6 класс')">🏛 История</button>
+   <button onclick="quick('Составь мне небольшой тест по русскому языку')">✓ Тесты</button>
+  </div>
+  <div class="sidebar-bottom">
+   <div id="profileName">Аккаунт</div>
+   <button class="logout" onclick="logout()">↪ Выйти</button>
+   Твой личный помощник в учёбе
+  </div>
+ </aside>
 
-<aside class="sidebar" id="sidebar">
-<div class="sidebar-header">
-<div class="logo">✳ Мой репетитор</div>
-<button class="close-menu" onclick="toggleMenu()">×</button>
-</div>
-
-<button class="new-chat" onclick="newChat()">＋ Новый чат</button>
-
-<div class="menu-title">ОБУЧЕНИЕ</div>
-<div class="nav">
-<button onclick="quick('Помоги мне изучать русский язык за 6 класс')">📖 Русский язык</button>
-<button onclick="quick('Помоги мне изучать математику за 6 класс')">∑ Математика</button>
-<button onclick="quick('Помоги мне изучать географию за 6 класс')">🌍 География</button>
-<button onclick="quick('Помоги мне изучать историю за 6 класс')">🏛 История</button>
-</div>
-
-<div class="menu-title">ПРОГРЕСС</div>
-<div class="nav">
-<button onclick="quick('Составь мне небольшой тест по русскому языку')">✓ Тесты</button>
-</div>
-
-<div class="sidebar-bottom">
-<div id="profileName">Аккаунт</div>
-<button class="logout" onclick="logout()">↪ Выйти</button>
-Твой личный помощник в учёбе
-</div>
-</aside>
-
-<main class="main">
-<header class="topbar">
-<button class="mobile-menu" onclick="toggleMenu()">☰</button>
-<div class="topbar-title">Мой репетитор <span style="color:#aaa">⌄</span></div>
-</header>
-
-<section class="content" id="content">
-<div class="welcome" id="welcome">
-<h1>Привет! С чего начнём?</h1>
-<p>Я помогу разобраться в школьных предметах, объясню сложные темы и подготовлю к урокам.</p>
-
-<div class="suggestions">
-<button onclick="quick('Объясни мне, что такое морфемы')">Объясни тему</button>
-<button onclick="quick('Проведи тест по русскому языку за 6 класс')">Проверить знания</button>
-<button onclick="quick('Помоги решить задачу по математике')">Решить задачу</button>
-</div>
-</div>
-
-<div class="chat" id="chat"></div>
-</section>
-
-<div class="composer-wrap">
-<div class="composer">
-<textarea id="message" placeholder="Напиши свой вопрос..." rows="2"></textarea>
-<div class="composer-bottom">
-<span class="hint">Мой репетитор · ИИ-помощник</span>
-<button class="send" id="send" onclick="sendMessage()">↑</button>
-</div>
-</div>
-</div>
-</main>
+ <main class="main">
+  <header class="topbar">
+   <button class="mobile-menu" onclick="toggleMenu()">☰</button>
+   <div class="topbar-title">Мой репетитор <span style="color:#aaa">⌄</span></div>
+  </header>
+  <section class="content" id="content">
+   <div class="welcome" id="welcome">
+    <h1>Привет! С чего начнём?</h1>
+    <p>Я помогу разобраться в школьных предметах, объясню сложные темы и подготовлю к урокам.</p>
+    <div class="suggestions">
+     <button onclick="quick('Объясни мне, что такое морфемы')">Объясни тему</button>
+     <button onclick="quick('Проведи тест по русскому языку за 6 класс')">Проверить знания</button>
+     <button onclick="quick('Помоги решить задачу по математике')">Решить задачу</button>
+    </div>
+   </div>
+   <div class="chat" id="chat"></div>
+  </section>
+  <div class="composer-wrap">
+   <div class="composer">
+    <textarea id="message" placeholder="Напиши свой вопрос..." rows="2"></textarea>
+    <div class="composer-bottom">
+     <span class="hint">Мой репетитор · ИИ-помощник</span>
+     <button class="send" id="send" onclick="sendMessage()">↑</button>
+    </div>
+   </div>
+  </div>
+ </main>
 </div>
 
 <script>
@@ -172,176 +156,261 @@ const input=document.getElementById("message");
 const chat=document.getElementById("chat");
 const welcome=document.getElementById("welcome");
 const content=document.getElementById("content");
+const historyList=document.getElementById("historyList");
 
 let registering=false;
-let history=[];
+let currentChatId=null;
+let sending=false;
+
+async function api(url,options={}){
+ const response=await fetch(url,{
+  credentials:"same-origin",
+  ...options,
+  headers:{...(options.headers||{})}
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Ошибка запроса");
+ return data;
+}
 
 function switchAuth(){
-registering=!registering;
-document.getElementById("authTitle").textContent=registering?"Создать аккаунт":"С возвращением";
-document.getElementById("authSubtitle").textContent=registering?"Зарегистрируйся, чтобы начать обучение":"Войди, чтобы продолжить обучение";
-document.getElementById("authSubmit").textContent=registering?"Зарегистрироваться":"Войти";
-document.getElementById("switchText").textContent=registering?"Уже есть аккаунт?":"Нет аккаунта?";
-document.getElementById("switchButton").textContent=registering?"Войти":"Зарегистрироваться";
-document.getElementById("password").value="";
-document.getElementById("password").autocomplete=registering?"new-password":"current-password";
-authError.textContent="";
+ registering=!registering;
+ document.getElementById("authTitle").textContent=registering?"Создать аккаунт":"С возвращением";
+ document.getElementById("authSubtitle").textContent=registering?"Зарегистрируйся, чтобы начать обучение":"Войди, чтобы продолжить обучение";
+ document.getElementById("authSubmit").textContent=registering?"Зарегистрироваться":"Войти";
+ document.getElementById("switchText").textContent=registering?"Уже есть аккаунт?":"Нет аккаунта?";
+ document.getElementById("switchButton").textContent=registering?"Войти":"Зарегистрироваться";
+ document.getElementById("password").value="";
+ document.getElementById("password").autocomplete=registering?"new-password":"current-password";
+ authError.textContent="";
 }
 
 function showApp(username){
-auth.classList.add("hidden");
-app.classList.remove("hidden");
-document.getElementById("profileName").textContent="@" + username;
+ auth.classList.add("hidden");
+ app.classList.remove("hidden");
+ document.getElementById("profileName").textContent="@"+username;
 }
 
 async function checkLogin(){
-try{
-const response=await fetch("/api/me");
-const data=await response.json();
-if(data.authenticated){
-showApp(data.username);
-}
-}catch(error){
-authError.textContent="Не удалось подключиться к серверу.";
-}
+ try{
+  const data=await api("/api/me");
+  if(data.authenticated){
+   showApp(data.username);
+   await loadChats();
+  }
+ }catch(error){
+  authError.textContent="Не удалось подключиться к серверу.";
+ }
 }
 
 authForm.addEventListener("submit",async e=>{
-e.preventDefault();
-authError.textContent="";
-
-const username=document.getElementById("username").value.trim();
-const password=document.getElementById("password").value;
-
-const endpoint=registering?"/api/register":"/api/login";
-const button=document.getElementById("authSubmit");
-button.disabled=true;
-button.textContent="Подождите...";
-
-try{
-const response=await fetch(endpoint,{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({username,password})
-});
-const data=await response.json();
-
-if(!response.ok)throw new Error(data.error||"Ошибка авторизации");
-
-showApp(data.username);
-authForm.reset();
-
-}catch(error){
-authError.textContent=error.message;
-}finally{
-button.disabled=false;
-button.textContent=registering?"Зарегистрироваться":"Войти";
-}
+ e.preventDefault();
+ authError.textContent="";
+ const username=document.getElementById("username").value.trim();
+ const password=document.getElementById("password").value;
+ const endpoint=registering?"/api/register":"/api/login";
+ const button=document.getElementById("authSubmit");
+ button.disabled=true;
+ button.textContent="Подождите...";
+ try{
+  const data=await api(endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({username,password})
+  });
+  showApp(data.username);
+  authForm.reset();
+  await loadChats();
+ }catch(error){
+  authError.textContent=error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent=registering?"Зарегистрироваться":"Войти";
+ }
 });
 
 async function logout(){
-try{
-await fetch("/api/logout",{method:"POST"});
-history=[];
-chat.innerHTML="";
-app.classList.add("hidden");
-auth.classList.remove("hidden");
-authForm.reset();
-}catch(error){
-alert("Не удалось выйти. Попробуй ещё раз.");
-}
+ try{
+  await api("/api/logout",{method:"POST"});
+  currentChatId=null;
+  chat.innerHTML="";
+  historyList.innerHTML="";
+  app.classList.add("hidden");
+  auth.classList.remove("hidden");
+  authForm.reset();
+ }catch(error){
+  alert(error.message);
+ }
 }
 
 function toggleMenu(){
-document.getElementById("sidebar").classList.toggle("open");
+ document.getElementById("sidebar").classList.toggle("open");
 }
 
-function newChat(){
-history=[];
-chat.innerHTML="";
-welcome.style.display="block";
-input.value="";
-document.getElementById("sidebar").classList.remove("open");
+function resetConversation(){
+ currentChatId=null;
+ chat.innerHTML="";
+ welcome.style.display="block";
+ input.value="";
+ content.scrollTop=0;
+}
+
+async function newChat(){
+ resetConversation();
+ document.getElementById("sidebar").classList.remove("open");
+ renderChatList();
+}
+
+async function createChat(){
+ const data=await api("/api/chats",{method:"POST"});
+ currentChatId=data.chat.id;
+ await loadChats();
+ return currentChatId;
+}
+
+async function loadChats(){
+ try{
+  const data=await api("/api/chats");
+  renderChatList(data.chats||[]);
+ }catch(error){
+  historyList.innerHTML='<div class="empty-history">Не удалось загрузить историю</div>';
+ }
+}
+
+function renderChatList(chats=[]){
+ historyList.innerHTML="";
+ if(!chats.length){
+  historyList.innerHTML='<div class="empty-history">Пока нет сохранённых чатов</div>';
+  return;
+ }
+ chats.forEach(item=>{
+  const row=document.createElement("div");
+  row.className="chat-row"+(Number(item.id)===Number(currentChatId)?" active":"");
+  const open=document.createElement("button");
+  open.className="chat-open";
+  open.textContent=item.title||"Новый чат";
+  open.title=item.title||"Новый чат";
+  open.onclick=()=>openChat(item.id);
+  const actions=document.createElement("div");
+  actions.className="chat-actions";
+  const rename=document.createElement("button");
+  rename.textContent="✎";
+  rename.title="Переименовать";
+  rename.onclick=()=>renameChat(item.id,item.title);
+  const remove=document.createElement("button");
+  remove.textContent="×";
+  remove.title="Удалить";
+  remove.onclick=()=>deleteChat(item.id);
+  actions.append(rename,remove);
+  row.append(open,actions);
+  historyList.appendChild(row);
+ });
+}
+
+async function openChat(id){
+ try{
+  const data=await api(`/api/chats/${id}/messages`);
+  currentChatId=data.chat.id;
+  chat.innerHTML="";
+  welcome.style.display=data.messages.length?"none":"block";
+  data.messages.forEach(message=>addMessage(message.content,message.role));
+  renderChatListFromServer();
+  document.getElementById("sidebar").classList.remove("open");
+  content.scrollTop=content.scrollHeight;
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function renderChatListFromServer(){
+ const data=await api("/api/chats");
+ renderChatList(data.chats||[]);
+}
+
+async function renameChat(id,oldTitle){
+ const title=prompt("Новое название чата:",oldTitle||"");
+ if(title===null)return;
+ if(!title.trim())return alert("Название не должно быть пустым.");
+ try{
+  await api(`/api/chats/${id}`,{
+   method:"PATCH",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({title:title.trim()})
+  });
+  await loadChats();
+ }catch(error){alert(error.message);}
+}
+
+async function deleteChat(id){
+ if(!confirm("Удалить этот чат и всю переписку?"))return;
+ try{
+  await api(`/api/chats/${id}`,{method:"DELETE"});
+  if(Number(currentChatId)===Number(id))resetConversation();
+  await loadChats();
+ }catch(error){alert(error.message);}
 }
 
 function quick(text){
-input.value=text;
-document.getElementById("sidebar").classList.remove("open");
-sendMessage();
+ input.value=text;
+ document.getElementById("sidebar").classList.remove("open");
+ sendMessage();
 }
 
 function addMessage(text,type){
-const div=document.createElement("div");
-div.className="message "+(type==="user"?"user-message":"ai-message");
-div.textContent=text;
-chat.appendChild(div);
-content.scrollTop=content.scrollHeight;
-return div;
+ const div=document.createElement("div");
+ div.className="message "+(type==="user"?"user-message":"ai-message");
+ div.textContent=text;
+ chat.appendChild(div);
+ content.scrollTop=content.scrollHeight;
+ return div;
 }
 
 async function sendMessage(){
-const text=input.value.trim();
-if(!text)return;
-
-welcome.style.display="none";
-input.value="";
-input.style.height="65px";
-
-addMessage(text,"user");
-history.push({role:"user",content:text});
-
-const loading=addMessage("Думаю...","ai");
-document.getElementById("send").disabled=true;
-
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-message:text,
-history:history.slice(-12)
-})
-});
-
-const data=await response.json();
-
-if(response.status===401){
-app.classList.add("hidden");
-auth.classList.remove("hidden");
-throw new Error("Сессия завершена. Войди снова.");
-}
-
-if(!response.ok)throw new Error(data.error||"Ошибка сервера");
-
-const reply=data.reply||"Не удалось получить ответ.";
-loading.textContent=reply;
-history.push({role:"assistant",content:reply});
-
-}catch(error){
-loading.textContent="Не удалось получить ответ: "+error.message;
-history.pop();
-}finally{
-document.getElementById("send").disabled=false;
-content.scrollTop=content.scrollHeight;
-}
+ if(sending)return;
+ const text=input.value.trim();
+ if(!text)return;
+ sending=true;
+ const sendButton=document.getElementById("send");
+ sendButton.disabled=true;
+ try{
+  if(!currentChatId)await createChat();
+  welcome.style.display="none";
+  input.value="";
+  input.style.height="65px";
+  addMessage(text,"user");
+  const loading=addMessage("Думаю...","ai");
+  const data=await api("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:text,chatId:currentChatId})
+  });
+  loading.textContent=data.reply||"Не удалось получить ответ.";
+  await loadChats();
+ }catch(error){
+  addMessage("Не удалось получить ответ: "+error.message,"ai");
+  input.value=text;
+ }finally{
+  sending=false;
+  sendButton.disabled=false;
+  content.scrollTop=content.scrollHeight;
+ }
 }
 
 input.addEventListener("keydown",e=>{
-if(e.key==="Enter"&&!e.shiftKey){
-e.preventDefault();
-sendMessage();
-}
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
 });
-
 input.addEventListener("input",()=>{
-input.style.height="65px";
-input.style.height=Math.min(input.scrollHeight,160)+"px";
+ input.style.height="65px";
+ input.style.height=Math.min(input.scrollHeight,160)+"px";
 });
 
 checkLogin();
 
 if("serviceWorker"in navigator){
-navigator.serviceWorker.register("/sw.js");
+ navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 </script>
 </body>

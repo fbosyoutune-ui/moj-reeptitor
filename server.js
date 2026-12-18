@@ -1,4 +1,3 @@
-
 const express = require("express");
 const session = require("express-session");
 const pgSession = require("connect-pg-simple")(session);
@@ -7,7 +6,6 @@ const { Pool } = require("pg");
 const rateLimit = require("express-rate-limit");
 
 const app = express();
-
 app.set("trust proxy", 1);
 
 if (!process.env.DATABASE_URL || !process.env.SESSION_SECRET) {
@@ -24,10 +22,7 @@ const pool = new Pool({
 app.use(express.json({ limit: "50kb" }));
 
 app.use(session({
-  store: new pgSession({
-    pool,
-    createTableIfMissing: true
-  }),
+  store: new pgSession({ pool, createTableIfMissing: true }),
   name: "moj-repetitor.sid",
   secret: process.env.SESSION_SECRET,
   resave: false,
@@ -60,10 +55,35 @@ async function setupDatabase() {
       PRIMARY KEY (user_id, usage_date)
     )
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chats (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title VARCHAR(100) NOT NULL DEFAULT 'Новый чат',
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id BIGSERIAL PRIMARY KEY,
+      chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS chat_messages_chat_id_id_idx
+    ON chat_messages(chat_id, id)
+  `);
 }
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
+  windowMs: 15 *  60 * 1000,
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false
@@ -71,26 +91,28 @@ const loginLimiter = rateLimit({
 
 function saveSession(req) {
   return new Promise((resolve, reject) => {
-    req.session.save(err => {
-      if (err) reject(err);
-      else resolve();
-    });
+    req.session.save(err => err ? reject(err) : resolve());
   });
 }
 
 function requireAuth(req, res, next) {
   if (!req.session.userId) {
-    return res.status(401).json({
-      error: "Сначала войди в аккаунт."
-    });
+    return res.status(401).json({ error: "Сначала войди в аккаунт." });
   }
   next();
 }
 
+async function ownedChat(chatId, userId) {
+  const result = await pool.query(
+    "SELECT id, title FROM chats WHERE id = $1 AND user_id = $2",
+    [chatId, userId]
+  );
+  return result.rows[0] || null;
+}
+
 app.post("/api/register", loginLimiter, async (req, res) => {
   try {
-    const username = String(req.body.username || "")
-      .trim().toLowerCase();
+    const username = String(req.body.username || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
     if (!/^[a-z0-9_]{3,30}$/.test(username)) {
@@ -98,7 +120,6 @@ app.post("/api/register", loginLimiter, async (req, res) => {
         error: "Логин: 3–30 символов, латинские буквы, цифры и _."
       });
     }
-
     if (password.length < 8 || password.length > 72) {
       return res.status(400).json({
         error: "Пароль должен содержать от 8 до 72 символов."
@@ -106,31 +127,21 @@ app.post("/api/register", loginLimiter, async (req, res) => {
     }
 
     const hash = await bcrypt.hash(password, 12);
-
     const result = await pool.query(
       `INSERT INTO users (username, password_hash)
-       VALUES ($1, $2)
-       RETURNING id, username`,
+       VALUES ($1, $2) RETURNING id, username`,
       [username, hash]
     );
 
     req.session.userId = result.rows[0].id;
     req.session.username = result.rows[0].username;
-
     await saveSession(req);
 
-    res.json({
-      success: true,
-      username: result.rows[0].username
-    });
-
+    res.json({ success: true, username: result.rows[0].username });
   } catch (error) {
     if (error.code === "23505") {
-      return res.status(409).json({
-        error: "Такой логин уже занят."
-      });
+      return res.status(409).json({ error: "Такой логин уже занят." });
     }
-
     console.error("Registration error:", error);
     res.status(500).json({ error: "Ошибка регистрации." });
   }
@@ -138,8 +149,7 @@ app.post("/api/register", loginLimiter, async (req, res) => {
 
 app.post("/api/login", loginLimiter, async (req, res) => {
   try {
-    const username = String(req.body.username || "")
-      .trim().toLowerCase();
+    const username = String(req.body.username || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
     const result = await pool.query(
@@ -149,28 +159,18 @@ app.post("/api/login", loginLimiter, async (req, res) => {
 
     if (!result.rows.length ||
         !(await bcrypt.compare(password, result.rows[0].password_hash))) {
-      return res.status(401).json({
-        error: "Неверный логин или пароль."
-      });
+      return res.status(401).json({ error: "Неверный логин или пароль." });
     }
 
     await new Promise((resolve, reject) => {
-      req.session.regenerate(err => {
-        if (err) reject(err);
-        else resolve();
-      });
+      req.session.regenerate(err => err ? reject(err) : resolve());
     });
 
     req.session.userId = result.rows[0].id;
     req.session.username = result.rows[0].username;
-
     await saveSession(req);
 
-    res.json({
-      success: true,
-      username: result.rows[0].username
-    });
-
+    res.json({ success: true, username: result.rows[0].username });
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ error: "Ошибка входа." });
@@ -178,44 +178,127 @@ app.post("/api/login", loginLimiter, async (req, res) => {
 });
 
 app.get("/api/me", (req, res) => {
-  if (!req.session.userId) {
-    return res.json({ authenticated: false });
-  }
-
-  res.json({
-    authenticated: true,
-    username: req.session.username
-  });
+  if (!req.session.userId) return res.json({ authenticated: false });
+  res.json({ authenticated: true, username: req.session.username });
 });
 
 app.post("/api/logout", requireAuth, (req, res) => {
   req.session.destroy(err => {
-    if (err) {
-      return res.status(500).json({
-        error: "Не удалось выйти."
-      });
-    }
-
+    if (err) return res.status(500).json({ error: "Не удалось выйти." });
     res.clearCookie("moj-repetitor.sid");
     res.json({ success: true });
   });
 });
 
+/* История чатов */
+app.get("/api/chats", requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT c.id, c.title, c.created_at, c.updated_at,
+        (SELECT content FROM chat_messages
+         WHERE chat_id = c.id ORDER BY id DESC LIMIT 1) AS last_message
+       FROM chats c
+       WHERE c.user_id = $1
+       ORDER BY c.updated_at DESC, c.id DESC`,
+      [req.session.userId]
+    );
+    res.json({ chats: result.rows });
+  } catch (error) {
+    console.error("List chats error:", error);
+    res.status(500).json({ error: "Не удалось загрузить историю." });
+  }
+});
+
+app.post("/api/chats", requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "INSERT INTO chats (user_id, title) VALUES ($1, 'Новый чат') RETURNING id, title, created_at, updated_at",
+      [req.session.userId]
+    );
+    res.json({ chat: result.rows[0] });
+  } catch (error) {
+    console.error("Create chat error:", error);
+    res.status(500).json({ error: "Не удалось создать чат." });
+  }
+});
+
+app.get("/api/chats/:id/messages", requireAuth, async (req, res) => {
+  try {
+    const chatId = Number(req.params.id);
+    if (!Number.isSafeInteger(chatId) || chatId <= 0) {
+      return res.status(400).json({ error: "Неверный номер чата." });
+    }
+    const chat = await ownedChat(chatId, req.session.userId);
+    if (!chat) return res.status(404).json({ error: "Чат не найден." });
+
+    const result = await pool.query(
+      "SELECT role, content, created_at FROM chat_messages WHERE chat_id = $1 ORDER BY id ASC",
+      [chatId]
+    );
+    res.json({ chat, messages: result.rows });
+  } catch (error) {
+    console.error("Load messages error:", error);
+    res.status(500).json({ error: "Не удалось загрузить сообщения." });
+  }
+});
+
+app.patch("/api/chats/:id", requireAuth, async (req, res) => {
+  try {
+    const chatId = Number(req.params.id);
+    const title = String(req.body.title || "").trim().slice(0, 100);
+    if (!Number.isSafeInteger(chatId) || chatId <= 0 || !title) {
+      return res.status(400).json({ error: "Укажи название чата." });
+    }
+
+    const result = await pool.query(
+      `UPDATE chats SET title = $1, updated_at = NOW()
+       WHERE id = $2 AND user_id = $3 RETURNING id, title`,
+      [title, chatId, req.session.userId]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Чат не найден." });
+    res.json({ chat: result.rows[0] });
+  } catch (error) {
+    console.error("Rename chat error:", error);
+    res.status(500).json({ error: "Не удалось переименовать чат." });
+  }
+});
+
+app.delete("/api/chats/:id", requireAuth, async (req, res) => {
+  try {
+    const chatId = Number(req.params.id);
+    if (!Number.isSafeInteger(chatId) || chatId <= 0) {
+      return res.status(400).json({ error: "Неверный номер чата." });
+    }
+    const result = await pool.query(
+      "DELETE FROM chats WHERE id = $1 AND user_id = $2 RETURNING id",
+      [chatId, req.session.userId]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: "Чат не найден." });
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Delete chat error:", error);
+    res.status(500).json({ error: "Не удалось удалить чат." });
+  }
+});
+
+/* Отправка сообщения и сохранение ответа */
 app.post("/api/chat", requireAuth, async (req, res) => {
   try {
     const message = String(req.body.message || "").trim();
+    const chatId = Number(req.body.chatId);
 
     if (!message || message.length > 4000) {
-      return res.status(400).json({
-        error: "Сообщение пустое или слишком длинное."
-      });
+      return res.status(400).json({ error: "Сообщение пустое или слишком длинное." });
+    }
+    if (!Number.isSafeInteger(chatId) || chatId <= 0) {
+      return res.status(400).json({ error: "Сначала создай чат." });
+    }
+    if (!process.env.GROQ_API_KEY) {
+      return res.status(503).json({ error: "Не настроен Groq API." });
     }
 
-    if (!process.env.GROQ_API_KEY) {
-      return res.status(503).json({
-        error: "Не настроен Groq API."
-      });
-    }
+    const chat = await ownedChat(chatId, req.session.userId);
+    if (!chat) return res.status(404).json({ error: "Чат не найден." });
 
     const usage = await pool.query(`
       INSERT INTO daily_usage (user_id, usage_date, requests)
@@ -232,49 +315,40 @@ app.post("/api/chat", requireAuth, async (req, res) => {
       });
     }
 
-    const history = Array.isArray(req.body.history)
-      ? req.body.history
-          .filter(item =>
-            item &&
-            ["user", "assistant"].includes(item.role) &&
-            typeof item.content === "string"
-          )
-          .slice(-12)
-          .map(item => ({
-            role: item.role,
-            content: item.content.slice(0, 4000)
-          }))
-      : [];
-
-    const messages = history.length ? history.slice(0, -1) : [];
-
-    messages.push({
-      role: "user",
-      content: message
-    });
-
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          messages: [
-            {
-              role: "system",
-              content: "Ты Мой репетитор — дружелюбный школьный ИИ-помощник для ученика 6 класса. Объясняй простыми словами на русском языке. Используй Markdown для заголовков и списков."
-            },
-            ...messages
-          ],
-          max_tokens: 1200,
-          temperature: 0.6
-        })
-      }
+    await pool.query(
+      "INSERT INTO chat_messages (chat_id, role, content) VALUES ($1, 'user', $2)",
+      [chatId, message]
     );
+
+    const historyResult = await pool.query(
+      `SELECT role, content FROM chat_messages
+       WHERE chat_id = $1 ORDER BY id DESC LIMIT 12`,
+      [chatId]
+    );
+    const messages = historyResult.rows.reverse().map(row => ({
+      role: row.role,
+      content: row.content.slice(0, 4000)
+    }));
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [
+          {
+            role: "system",
+            content: "Ты Мой репетитор — дружелюбный школьный ИИ-помощник для ученика 6 класса. Объясняй простыми словами на русском языке. Используй Markdown для заголовков и списков."
+          },
+          ...messages
+        ],
+        max_tokens: 1200,
+        temperature: 0.6
+      })
+    });
 
     const data = await response.json();
 
@@ -288,18 +362,25 @@ app.post("/api/chat", requireAuth, async (req, res) => {
     }
 
     const reply = data.choices?.[0]?.message?.content;
+    if (!reply) return res.status(502).json({ error: "ИИ не вернул ответ." });
 
-    if (!reply) {
-      return res.status(502).json({
-        error: "ИИ не вернул ответ."
-      });
-    }
+    await pool.query(
+      "INSERT INTO chat_messages (chat_id, role, content) VALUES ($1, 'assistant', $2)",
+      [chatId, reply]
+    );
+
+    await pool.query(
+      `UPDATE chats SET updated_at = NOW(),
+       title = CASE WHEN title = 'Новый чат'
+         THEN LEFT($1, 60) ELSE title END
+       WHERE id = $2 AND user_id = $3`,
+      [message, chatId, req.session.userId]
+    );
 
     res.json({
       reply,
       remainingToday: 20 - usage.rows[0].requests
     });
-
   } catch (error) {
     console.error("Chat error:", error);
     res.status(500).json({ error: "Ошибка сервера." });
@@ -310,9 +391,7 @@ const PORT = process.env.PORT || 3000;
 
 setupDatabase()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log("Мой репетитор запущен!");
-    });
+    app.listen(PORT, () => console.log("Мой репетитор запущен!"));
   })
   .catch(error => {
     console.error("Database startup error:", error);
