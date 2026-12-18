@@ -23,11 +23,4 @@
 - Groq API
 - Render
 
-## Запуск
-
-npm install
-npm start
-
-## Переменные окружения
-
-GROQ_API_KEY — секретный ключ Groq.
+https://moj-reeptitor.onrender.com/
